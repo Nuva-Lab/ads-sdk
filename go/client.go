@@ -168,7 +168,7 @@ func (c *connection) request(ctx context.Context, method, path string, query url
 	}
 	for _, key := range required {
 		value, ok := fields[key]
-		nullable := key == "main" || key == "main_version" || key == "description" || key == "note" || key == "source" || key == "next_cursor"
+		nullable := key == "main" || key == "main_version" || key == "description" || key == "note" || key == "source" || key == "next_cursor" || key == "nextCursor"
 		if !ok || bytes.Equal(bytes.TrimSpace(value), []byte("null")) && !nullable {
 			return malformed()
 		}
