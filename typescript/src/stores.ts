@@ -82,8 +82,28 @@ export interface ProductsClient extends ProfilesClient<Product, B['ProductCreate
 	 */
 	delete(id: string, options?: CommandOptions): Promise<void>;
 }
+export interface AssetDownloadItem {
+	readonly asset_id: string;
+	readonly download_url: string;
+	readonly expires_at: string;
+	readonly kind: Open<B['AssetOut']['kind']>;
+	readonly mime: string;
+	readonly size_bytes: number;
+	readonly label: string | null;
+	readonly filename: string;
+}
+export interface AssetDownloads {
+	readonly items: readonly AssetDownloadItem[];
+	readonly missing_asset_ids: readonly string[];
+}
 export interface AssetsClient {
 	get(id: string): Promise<Asset>;
+	/**
+	 * Returns temporary direct download URLs for up to 100 assets in one call. Duplicate IDs are deduplicated while
+	 * preserving first-seen order. IDs that do not exist, are not readable, or are no longer available in storage are
+	 * returned in `missing_asset_ids`.
+	 */
+	downloads(assetIds: readonly string[], options?: CommandOptions): Promise<AssetDownloads>;
 	/**
 	 * Adds a file, uploaded or fetched from a public HTTPS URL. `label` and `description` say what it shows (for example
 	 * which side of a package); the writers read them. The same file added again returns the same Asset, so retrying a
