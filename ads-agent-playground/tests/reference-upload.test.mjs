@@ -71,7 +71,9 @@ test("a file's kind comes from its MIME type, or its extension when the browser 
   assert.equal(referenceKind({ name: "bgm.wav", type: "audio/x-wav" }), "audio");
   assert.equal(referenceKind({ name: "voice.m4a", type: "" }), "audio");
   assert.equal(referenceKind({ name: "bgm.MP3", type: "application/octet-stream" }), "audio");
-  assert.equal(referenceKind({ name: "clip.mov", type: "video/quicktime" }), undefined);
+  assert.equal(referenceKind({ name: "clip.mov", type: "video/quicktime" }), "video");
+  assert.equal(referenceKind({ name: "clip.MOV", type: "" }), "video");
+  assert.equal(referenceKind({ name: "clip.avi", type: "video/x-msvideo" }), undefined);
   assert.equal(referenceKind({ name: "look.gif", type: "image/gif" }), undefined);
   assert.equal(referenceKind({ name: "notes", type: "" }), undefined);
   assert.equal(referenceKind({ name: "brief.docx", type: "application/vnd.openxmlformats-officedocument.wordprocessingml.document" }), "document");
@@ -79,7 +81,7 @@ test("a file's kind comes from its MIME type, or its extension when the browser 
   assert.equal(referenceKind({ name: "old.doc", type: "application/msword" }), undefined);
   assert.equal(referenceKind({ name: "brief.pdf", type: "application/pdf" }), "document");
   assert.equal(referenceKind({ name: "brief.PDF", type: "" }), "document");
-  for (const accepted of ["image/png", "video/mp4", "audio/mpeg", ".m4a"]) assert.ok(referenceAccept(false).split(",").includes(accepted));
+  for (const accepted of ["image/png", "video/mp4", "video/quicktime", ".mov", "audio/mpeg", ".m4a"]) assert.ok(referenceAccept(false).split(",").includes(accepted));
   assert.deepEqual([referenceAccept(false), referenceAccept(true)].map((accept) => accept.split(",").filter((type) => type.includes("pdf"))), [[], ["application/pdf", ".pdf"]]);
 });
 
@@ -102,7 +104,7 @@ test("PDFs upload as documents where the picker takes them (chat), and are refus
   shot.open(() => assert.fail("Nothing was uploaded."));
   choose(shot.input, [file("brief.pdf", "application/pdf")]);
   assert.equal(env.root.querySelector("dialog.reference-upload"), null);
-  assert.match(env.window.document.getElementById("notice").textContent, /Not a supported file: brief\.pdf\. Use PNG, JPEG or WebP images, MP4 videos, or MP3/);
+  assert.match(env.window.document.getElementById("notice").textContent, /Not a supported file: brief\.pdf\. Use PNG, JPEG or WebP images, MP4 or MOV videos, or MP3/);
 });
 
 test("chosen files upload in order with their own kind, label and description, then are handed back", async () => {
@@ -153,9 +155,9 @@ test("an unsupported file is refused inside the dialog; the rest can be removed 
 
   // Only unsupported files: no dialog, so the page's notice says it.
   pick.open(() => assert.fail("Nothing was uploaded."));
-  choose(pick.input, [file("clip.mov", "video/quicktime")]);
+  choose(pick.input, [file("clip.avi", "video/x-msvideo")]);
   assert.equal(env.root.querySelector("dialog.reference-upload"), null);
-  assert.match(env.window.document.getElementById("notice").textContent, /Not a supported file: clip\.mov/);
+  assert.match(env.window.document.getElementById("notice").textContent, /Not a supported file: clip\.avi/);
 });
 
 test("a failed upload shows the service's error; retrying uploads only the files not yet uploaded", async () => {

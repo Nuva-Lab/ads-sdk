@@ -459,7 +459,7 @@ export async function renderProduct(
       }
       const videoUpload = node("input");
       videoUpload.type = "file";
-      videoUpload.accept = "video/mp4";
+      videoUpload.accept = "video/mp4,video/quicktime,.mp4,.mov";
       setAttribute(videoUpload, "aria-label", msg("Upload Product video"));
       videoUpload.hidden = true;
       // What the next video shows, e.g. an unboxing; writers read it.

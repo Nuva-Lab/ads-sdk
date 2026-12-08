@@ -287,8 +287,8 @@ PAGES = [
                  [P('source', 'File | {url: string}', None, 'The file: a `File` from your upload control, or `{url}` for a public HTTPS URL the service fetches.',
                     '文件：上传控件中的 <code>File</code>，或由服务抓取的公开 HTTPS 地址 <code>{url}</code>。'),
                   P('options', 'StoreCommandOptions & {kind?, label?, description?}', [
-                      Field('UploadRequest', 'kind', required=False, note=T('`image` (JPEG, PNG or WebP), `video` (MP4), `audio` (MP3, WAV or MP4) or `document` (PDF, Word .docx or Excel .xlsx). For a `File`, taken from its MIME type (or a document\'s file name) when left out; required with `{url}`.',
-                                                                          '<code>image</code>（JPEG、PNG 或 WebP）、<code>video</code>（MP4）、<code>audio</code>（MP3、WAV 或 MP4）或 <code>document</code>（PDF、Word .docx 或 Excel .xlsx）。上传 <code>File</code> 时可省略，按其 MIME 类型（文档也可按文件名）确定；使用 <code>{url}</code> 时必填。')),
+                      Field('UploadRequest', 'kind', required=False, note=T('`image` (JPEG, PNG or WebP), `video` (MP4 or MOV), `audio` (MP3, WAV or MP4) or `document` (PDF, Word .docx or Excel .xlsx). For a `File`, taken from its MIME type (or a document\'s or .mov file name) when left out; required with `{url}`.',
+                                                                          '<code>image</code>（JPEG、PNG 或 WebP）、<code>video</code>（MP4 或 MOV）、<code>audio</code>（MP3、WAV 或 MP4）或 <code>document</code>（PDF、Word .docx 或 Excel .xlsx）。上传 <code>File</code> 时可省略，按其 MIME 类型（文档及 .mov 也可按文件名）确定；使用 <code>{url}</code> 时必填。')),
                       Field('AssetCreate', 'label'), Field('AssetCreate', 'description'),
                       Row('idempotencyKey', 'string', False, 'For `{url}`: see StoreCommandOptions. A `File` needs none: adding the same file again returns the same Asset.',
                           '用于 <code>{url}</code>，参见 StoreCommandOptions。<code>File</code> 不需要：再次添加同一文件会返回同一个 Asset。'),
