@@ -51,11 +51,11 @@ Handle every error in application code; the abbreviated example omits applicatio
 | `AdminClient.RemoveShare(ctx, ItemRef, scope)` | DELETE `/v1/shares/{kind}/{id}/{scope}` | Customer API key |
 | `AdminClient.SetAutoShare(ctx, scope, AutoShareRules)` | PUT `/v1/auto-shares/{scope}` | Customer API key |
 | `AdminClient.GetAutoShare(ctx, scope)` | GET `/v1/auto-shares/{scope}` | Customer API key |
-| `AdminClient.ListSessions(ctx, SessionListOptions)` | GET `/v1/sessions` (Agent URL) | Customer API key (read-only) |
-| `AdminClient.GetSession(ctx, sessionID)` | GET `/v1/sessions/{id}` (Agent URL) | Customer API key (read-only) |
-| `AdminClient.SessionHistory(ctx, sessionID, ListOptions)` | POST `/api/rpc` `sessions.history` (Agent URL) | Customer API key (read-only) |
-| `AdminClient.GetMessage(ctx, sessionID, messageID)` | POST `/api/rpc` `sessions.getMessage` (Agent URL) | Customer API key (read-only) |
-| `AdminClient.GetSessionFile(ctx, sessionID, fileID)` | POST `/api/rpc` `files.get` (Agent URL) | Customer API key (read-only) |
+| `AdminClient.ListSessions(ctx, SessionListOptions)` | GET `/v1/sessions` (requires `WithAgentURL`) | Customer API key (read-only) |
+| `AdminClient.GetSession(ctx, sessionID)` | GET `/v1/sessions/{id}` (requires `WithAgentURL`) | Customer API key (read-only) |
+| `AdminClient.SessionHistory(ctx, sessionID, ListOptions)` | POST `/api/rpc` `sessions.history` (requires `WithAgentURL`) | Customer API key (read-only) |
+| `AdminClient.GetMessage(ctx, sessionID, messageID)` | POST `/api/rpc` `sessions.getMessage` (requires `WithAgentURL`) | Customer API key (read-only) |
+| `AdminClient.GetSessionFile(ctx, sessionID, fileID)` | POST `/api/rpc` `files.get` (requires `WithAgentURL`) | Customer API key (read-only) |
 | `UserClient.ListSkills(ctx, ListOptions)` | GET `/v1/skills` | Issued user token |
 | `UserClient.ListArchivedSkills(ctx, ListOptions)` | GET `/v1/skills?archived=true` | Issued user token |
 | `UserClient.GetSkill(ctx, id)` | GET `/v1/skills/{id}` | Issued user token |

@@ -5,11 +5,9 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
-	"io"
 	"net/http"
 	"net/url"
 	"strconv"
-	"strings"
 	"sync/atomic"
 	"time"
 )
@@ -110,11 +108,6 @@ type SessionFile struct {
 	DownloadURLExpiresAt time.Time `json:"download_url_expires_at"`
 }
 
-func validSessionID(id string) bool {
-	return id != "" && id != "." && id != ".." && validText(id, 255) &&
-		strings.IndexFunc(id, func(r rune) bool { return r < 32 || r == 127 || r == '/' }) < 0
-}
-
 func validSession(s Session) bool {
 	return s.ID != "" && (s.Kind == "main" || s.Kind == "work") && s.Owner.UserID != "" && !s.CreatedAt.IsZero()
 }
@@ -159,11 +152,14 @@ func statusForRPCCode(code string) int {
 	}
 }
 
-func (c *connection) rpc(ctx context.Context, method string, params any, output any) error {
-	if err := ctx.Err(); err != nil {
-		return &APIError{Code: "CANCELLED", Message: "Request context ended before dispatch.", cause: err}
+func (c *AdminClient) agentConnection() (*connection, error) {
+	if c.agent == nil {
+		return nil, invalid("Configure WithAgentURL on NewAdminClient to call Session methods.")
 	}
-	reqID := fmt.Sprintf("rpc-%d", rpcSequence.Add(1))
+	return c.agent, nil
+}
+
+func (c *connection) rpc(ctx context.Context, method string, params any, output any) error {
 	payload := struct {
 		Version int    `json:"version"`
 		ID      string `json:"id"`
@@ -171,64 +167,13 @@ func (c *connection) rpc(ctx context.Context, method string, params any, output 
 		Params  any    `json:"params"`
 	}{
 		Version: 1,
-		ID:      reqID,
+		ID:      fmt.Sprintf("rpc-%d", rpcSequence.Add(1)),
 		Method:  method,
 		Params:  params,
 	}
-	body, err := json.Marshal(payload)
+	raw, err := c.doJSON(ctx, "POST", "/api/rpc", nil, payload)
 	if err != nil {
-		return invalid("Request contains invalid JSON values.")
-	}
-	target := *c.base
-	target.Path = c.base.Path + "/api/rpc"
-	target.RawQuery = ""
-	req, err := http.NewRequestWithContext(ctx, "POST", target.String(), bytes.NewReader(body))
-	if err != nil {
-		return invalid("Cannot construct request.")
-	}
-	req.Header.Set("Authorization", "Bearer "+c.secret)
-	req.Header.Set("Accept", "application/json")
-	req.Header.Set("Content-Type", "application/json")
-	response, err := c.http.Do(req)
-	if err != nil {
-		code := "CONNECTION_ERROR"
-		cause := ctx.Err()
-		if cause != nil {
-			code = "CANCELLED"
-		}
-		return &APIError{Code: code, Message: "Backend request did not complete; it is safe to send again.", Retryable: true, cause: cause}
-	}
-	defer response.Body.Close()
-	raw, err := io.ReadAll(io.LimitReader(response.Body, maxResponseBytes+1))
-	if err != nil || len(raw) > maxResponseBytes {
-		return &APIError{Code: "SERVICE_ERROR", Message: "Backend response was unreadable or too large.", StatusCode: response.StatusCode}
-	}
-	if response.StatusCode < 200 || response.StatusCode >= 300 {
-		var wire struct {
-			Error struct {
-				Code      string        `json:"code"`
-				Message   string        `json:"message"`
-				Retryable *bool         `json:"retryable"`
-				Details   []ErrorDetail `json:"details"`
-			} `json:"error"`
-			RequestID string `json:"request_id"`
-		}
-		if json.Unmarshal(raw, &wire) != nil || wire.Error.Code == "" || wire.Error.Message == "" || wire.Error.Retryable == nil {
-			return &APIError{Code: "SERVICE_ERROR", Message: "Malformed backend error response.", StatusCode: response.StatusCode}
-		}
-		details := wire.Error.Details
-		for i := range details {
-			details[i].Path = c.scrub(details[i].Path)
-			details[i].Message = c.scrub(details[i].Message)
-		}
-		return &APIError{
-			Code:       c.scrub(wire.Error.Code),
-			Message:    c.scrub(wire.Error.Message),
-			Retryable:  *wire.Error.Retryable,
-			RequestID:  c.scrub(wire.RequestID),
-			Details:    details,
-			StatusCode: response.StatusCode,
-		}
+		return err
 	}
 	var frame struct {
 		Type   string          `json:"type"`
@@ -273,9 +218,13 @@ func (c *connection) rpc(ctx context.Context, method string, params any, output 
 
 // ListSessions lists Sessions across all members of your organization (read-only).
 // Set options.Owner to a member's user UUID to filter to that member's Sessions.
-// Configure AdminClient with the Agent service base URL when calling Session methods.
+// Requires WithAgentURL on NewAdminClient.
 func (c *AdminClient) ListSessions(ctx context.Context, options SessionListOptions) (SessionPage, error) {
 	var out SessionPage
+	conn, err := c.agentConnection()
+	if err != nil {
+		return out, err
+	}
 	query := url.Values{}
 	if options.Limit != 0 {
 		if options.Limit < 1 || options.Limit > 100 {
@@ -295,7 +244,7 @@ func (c *AdminClient) ListSessions(ctx context.Context, options SessionListOptio
 	if options.Archived != nil {
 		query.Set("archived", strconv.FormatBool(*options.Archived))
 	}
-	err := c.connection.request(ctx, "GET", "/v1/sessions", query, nil, &out, "items", "nextCursor")
+	err = conn.request(ctx, "GET", "/v1/sessions", query, nil, &out, "items", "nextCursor")
 	if err == nil {
 		if out.Items == nil {
 			err = malformed()
@@ -312,12 +261,17 @@ func (c *AdminClient) ListSessions(ctx context.Context, options SessionListOptio
 }
 
 // GetSession reads metadata for any member's Session in your organization (read-only).
+// Requires WithAgentURL on NewAdminClient.
 func (c *AdminClient) GetSession(ctx context.Context, sessionID string) (Session, error) {
 	var out Session
-	if !validSessionID(sessionID) {
+	conn, err := c.agentConnection()
+	if err != nil {
+		return out, err
+	}
+	if !validExternalID(sessionID) {
 		return out, invalid("A valid session ID is required.")
 	}
-	err := c.connection.request(ctx, "GET", "/v1/sessions/"+url.PathEscape(sessionID), nil, nil, &out, "id", "kind", "title", "owner", "createdAt")
+	err = conn.request(ctx, "GET", "/v1/sessions/"+url.PathEscape(sessionID), nil, nil, &out, "id", "kind", "title", "owner", "createdAt")
 	if err == nil && (!validSession(out) || out.ID != sessionID) {
 		err = malformed()
 	}
@@ -325,9 +279,14 @@ func (c *AdminClient) GetSession(ctx context.Context, sessionID string) (Session
 }
 
 // SessionHistory reads one page of messages from any member's Session in your organization (read-only).
+// Requires WithAgentURL on NewAdminClient.
 func (c *AdminClient) SessionHistory(ctx context.Context, sessionID string, options ListOptions) (MessagePage, error) {
 	var out MessagePage
-	if !validSessionID(sessionID) {
+	conn, err := c.agentConnection()
+	if err != nil {
+		return out, err
+	}
+	if !validExternalID(sessionID) {
 		return out, invalid("A valid session ID is required.")
 	}
 	params := map[string]any{"sessionId": sessionID}
@@ -343,7 +302,7 @@ func (c *AdminClient) SessionHistory(ctx context.Context, sessionID string, opti
 		}
 		params["cursor"] = *options.Cursor
 	}
-	err := c.connection.rpc(ctx, "sessions.history", params, &out)
+	err = conn.rpc(ctx, "sessions.history", params, &out)
 	if err == nil {
 		if out.Items == nil {
 			err = malformed()
@@ -360,15 +319,20 @@ func (c *AdminClient) SessionHistory(ctx context.Context, sessionID string, opti
 }
 
 // GetMessage reads a single message from any member's Session in your organization (read-only).
+// Requires WithAgentURL on NewAdminClient.
 func (c *AdminClient) GetMessage(ctx context.Context, sessionID, messageID string) (SessionMessage, error) {
 	var out SessionMessage
-	if !validSessionID(sessionID) || messageID == "" || !validText(messageID, 255) {
+	conn, err := c.agentConnection()
+	if err != nil {
+		return out, err
+	}
+	if !validExternalID(sessionID) || messageID == "" || !validText(messageID, 255) {
 		return out, invalid("Valid session ID and message ID are required.")
 	}
 	params := map[string]any{
 		"ref": MessageRef{SessionID: sessionID, MessageID: messageID},
 	}
-	err := c.connection.rpc(ctx, "sessions.getMessage", params, &out)
+	err = conn.rpc(ctx, "sessions.getMessage", params, &out)
 	if err == nil && (!validMessage(out) || out.Ref.SessionID != sessionID || out.Ref.MessageID != messageID) {
 		err = malformed()
 	}
@@ -376,16 +340,21 @@ func (c *AdminClient) GetMessage(ctx context.Context, sessionID, messageID strin
 }
 
 // GetSessionFile gets metadata and a signed download URL for a file in any member's Session (read-only).
+// Requires WithAgentURL on NewAdminClient.
 func (c *AdminClient) GetSessionFile(ctx context.Context, sessionID, fileID string) (SessionFile, error) {
 	var out SessionFile
-	if !validSessionID(sessionID) || fileID == "" || !validText(fileID, 100) {
+	conn, err := c.agentConnection()
+	if err != nil {
+		return out, err
+	}
+	if !validExternalID(sessionID) || fileID == "" || !validText(fileID, 100) {
 		return out, invalid("Valid session ID and file ID (1–100 characters) are required.")
 	}
 	params := map[string]any{
 		"sessionId": sessionID,
 		"id":        fileID,
 	}
-	err := c.connection.rpc(ctx, "files.get", params, &out)
+	err = conn.rpc(ctx, "files.get", params, &out)
 	if err == nil && (out.ID != fileID || out.Mime == "" || out.DownloadURL == "" || out.DownloadURLExpiresAt.IsZero()) {
 		err = malformed()
 	}

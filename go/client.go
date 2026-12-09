@@ -42,14 +42,26 @@ func invalid(message string) error {
 	return &APIError{Code: "INVALID_INPUT", Message: message}
 }
 
-type Option func(*http.Client)
+type clientConfig struct {
+	http     *http.Client
+	agentURL string
+}
+
+type Option func(*clientConfig)
 
 // WithHTTPClient copies the client. Redirects remain disabled to prevent credential forwarding.
 func WithHTTPClient(client *http.Client) Option {
-	return func(target *http.Client) {
+	return func(cfg *clientConfig) {
 		if client != nil {
-			*target = *client
+			*cfg.http = *client
 		}
+	}
+}
+
+// WithAgentURL configures the Agent service base URL for read-only Session methods on AdminClient.
+func WithAgentURL(agentURL string) Option {
+	return func(cfg *clientConfig) {
+		cfg.agentURL = agentURL
 	}
 }
 
@@ -58,40 +70,62 @@ type connection struct {
 	secret string
 	http   *http.Client
 }
-type AdminClient struct{ connection connection }
+type AdminClient struct {
+	connection connection
+	agent      *connection
+}
 type UserClient struct{ connection connection }
 
 func (AdminClient) String() string     { return "Nuva AdminClient (credential redacted)" }
 func (c AdminClient) GoString() string { return c.String() }
 func (UserClient) String() string      { return "Nuva UserClient (credential redacted)" }
 func (c UserClient) GoString() string  { return c.String() }
-func newConnection(baseURL, secret string, options []Option) (connection, error) {
-	base, err := url.Parse(baseURL)
+
+func parseBaseURL(raw string) (*url.URL, error) {
+	base, err := url.Parse(raw)
 	if err != nil || base == nil || (base.Scheme != "http" && base.Scheme != "https") || base.Host == "" || base.User != nil || base.RawQuery != "" || base.Fragment != "" {
-		return connection{}, invalid("Configure an HTTP(S) backend URL without credentials, query or fragment.")
+		return nil, invalid("Configure an HTTP(S) backend URL without credentials, query or fragment.")
+	}
+	base.Path = strings.TrimSuffix(base.Path, "/")
+	return base, nil
+}
+
+func newConnection(baseURL, secret string, options []Option) (connection, clientConfig, error) {
+	cfg := clientConfig{http: &http.Client{Timeout: 30 * time.Second}}
+	base, err := parseBaseURL(baseURL)
+	if err != nil {
+		return connection{}, cfg, err
 	}
 	if secret == "" || strings.ContainsAny(secret, "\r\n") {
-		return connection{}, invalid("A nonempty bearer credential is required.")
+		return connection{}, cfg, invalid("A nonempty bearer credential is required.")
 	}
-	client := &http.Client{Timeout: 30 * time.Second}
 	for _, option := range options {
-		option(client)
+		if option != nil {
+			option(&cfg)
+		}
 	}
-	client.CheckRedirect = func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }
-	base.Path = strings.TrimSuffix(base.Path, "/")
-	return connection{base: base, secret: secret, http: client}, nil
+	cfg.http.CheckRedirect = func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }
+	return connection{base: base, secret: secret, http: cfg.http}, cfg, nil
 }
 func NewAdminClient(baseURL, apiKey string, options ...Option) (*AdminClient, error) {
-	c, err := newConnection(baseURL, apiKey, options)
+	c, cfg, err := newConnection(baseURL, apiKey, options)
 	if err != nil {
 		return nil, err
 	}
-	return &AdminClient{connection: c}, nil
+	var agent *connection
+	if cfg.agentURL != "" {
+		agentBase, err := parseBaseURL(cfg.agentURL)
+		if err != nil {
+			return nil, err
+		}
+		agent = &connection{base: agentBase, secret: c.secret, http: c.http}
+	}
+	return &AdminClient{connection: c, agent: agent}, nil
 }
 
 // NewUserClient never receives or inherits an Admin API key. Supply an issued user token.
 func NewUserClient(baseURL, userToken string, options ...Option) (*UserClient, error) {
-	c, err := newConnection(baseURL, userToken, options)
+	c, _, err := newConnection(baseURL, userToken, options)
 	if err != nil {
 		return nil, err
 	}
@@ -100,16 +134,16 @@ func NewUserClient(baseURL, userToken string, options ...Option) (*UserClient, e
 func (c *connection) scrub(value string) string {
 	return strings.ReplaceAll(value, c.secret, "[redacted]")
 }
-func (c *connection) request(ctx context.Context, method, path string, query url.Values, input any, output any, required ...string) error {
+func (c *connection) doJSON(ctx context.Context, method, path string, query url.Values, input any) ([]byte, error) {
 	if err := ctx.Err(); err != nil {
-		return &APIError{Code: "CANCELLED", Message: "Request context ended before dispatch.", cause: err}
+		return nil, &APIError{Code: "CANCELLED", Message: "Request context ended before dispatch.", cause: err}
 	}
 	var body []byte
 	var err error
 	if input != nil {
 		body, err = json.Marshal(input)
 		if err != nil {
-			return invalid("Request contains invalid JSON values.")
+			return nil, invalid("Request contains invalid JSON values.")
 		}
 	}
 	target := *c.base
@@ -117,7 +151,7 @@ func (c *connection) request(ctx context.Context, method, path string, query url
 	target.RawQuery = query.Encode()
 	req, err := http.NewRequestWithContext(ctx, method, target.String(), bytes.NewReader(body))
 	if err != nil {
-		return invalid("Cannot construct request.")
+		return nil, invalid("Cannot construct request.")
 	}
 	req.Header.Set("Authorization", "Bearer "+c.secret)
 	req.Header.Set("Accept", "application/json")
@@ -131,12 +165,12 @@ func (c *connection) request(ctx context.Context, method, path string, query url
 		if cause != nil {
 			code = "CANCELLED"
 		}
-		return &APIError{Code: code, Message: "Backend request did not complete; it is safe to send again.", Retryable: true, cause: cause}
+		return nil, &APIError{Code: code, Message: "Backend request did not complete; it is safe to send again.", Retryable: true, cause: cause}
 	}
 	defer response.Body.Close()
 	raw, err := io.ReadAll(io.LimitReader(response.Body, maxResponseBytes+1))
 	if err != nil || len(raw) > maxResponseBytes {
-		return &APIError{Code: "SERVICE_ERROR", Message: "Backend response was unreadable or too large.", StatusCode: response.StatusCode}
+		return nil, &APIError{Code: "SERVICE_ERROR", Message: "Backend response was unreadable or too large.", StatusCode: response.StatusCode}
 	}
 	if response.StatusCode < 200 || response.StatusCode >= 300 {
 		var wire struct {
@@ -149,14 +183,21 @@ func (c *connection) request(ctx context.Context, method, path string, query url
 			RequestID string `json:"request_id"`
 		}
 		if json.Unmarshal(raw, &wire) != nil || wire.Error.Code == "" || wire.Error.Message == "" || wire.Error.Retryable == nil || wire.RequestID == "" {
-			return &APIError{Code: "SERVICE_ERROR", Message: "Malformed backend error response.", StatusCode: response.StatusCode}
+			return nil, &APIError{Code: "SERVICE_ERROR", Message: "Malformed backend error response.", StatusCode: response.StatusCode}
 		}
 		details := wire.Error.Details
 		for i := range details {
 			details[i].Path = c.scrub(details[i].Path)
 			details[i].Message = c.scrub(details[i].Message)
 		}
-		return &APIError{Code: c.scrub(wire.Error.Code), Message: c.scrub(wire.Error.Message), Retryable: *wire.Error.Retryable, RequestID: c.scrub(wire.RequestID), Details: details, StatusCode: response.StatusCode}
+		return nil, &APIError{Code: c.scrub(wire.Error.Code), Message: c.scrub(wire.Error.Message), Retryable: *wire.Error.Retryable, RequestID: c.scrub(wire.RequestID), Details: details, StatusCode: response.StatusCode}
+	}
+	return raw, nil
+}
+func (c *connection) request(ctx context.Context, method, path string, query url.Values, input any, output any, required ...string) error {
+	raw, err := c.doJSON(ctx, method, path, query, input)
+	if err != nil {
+		return err
 	}
 	if output == nil {
 		// A route that answers with no content (204), such as a delete.

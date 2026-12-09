@@ -18,7 +18,20 @@ const testMessageJSON = `{"ref":{"sessionId":"` + testSessionID + `","messageId"
 const testFileJSON = `{"id":"sf_abc123","mime":"image/png","label":"Storyboard frame","download_url":"https://media.example.com/signed","download_url_expires_at":"2026-10-25T00:00:00Z"}`
 
 func TestAdminSessionReadContracts(t *testing.T) {
-	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+	backendCalls := 0
+	backendServer := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		backendCalls++
+		w.Header().Set("Content-Type", "application/json")
+		if r.URL.Path == "/v1/admin/tokens" {
+			fmt.Fprint(w, `{"access_token":"user-token","token_type":"Bearer","expires_at":"2026-10-25T00:00:00Z","user":{"id":"`+testOwnerID+`","external_user_id":"alice"}}`)
+			return
+		}
+		t.Errorf("unexpected backend path %s", r.URL.Path)
+		w.WriteHeader(404)
+	}))
+	defer backendServer.Close()
+
+	agentServer := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if r.Header.Get("Authorization") != "Bearer admin-key" {
 			t.Errorf("wrong authorization header: %q", r.Header.Get("Authorization"))
 		}
@@ -79,17 +92,23 @@ func TestAdminSessionReadContracts(t *testing.T) {
 				w.WriteHeader(400)
 			}
 		default:
-			t.Errorf("unexpected path %s", r.URL.Path)
+			t.Errorf("unexpected agent path %s", r.URL.Path)
 			w.WriteHeader(404)
 		}
 	}))
-	defer server.Close()
+	defer agentServer.Close()
 
-	admin, err := NewAdminClient(server.URL, "admin-key")
+	// One AdminClient routes backend methods to baseURL and Session methods to WithAgentURL.
+	admin, err := NewAdminClient(backendServer.URL, "admin-key", WithAgentURL(agentServer.URL))
 	if err != nil {
 		t.Fatal(err)
 	}
 	ctx := context.Background()
+
+	tok, err := admin.IssueUserToken(ctx, "alice")
+	if err != nil || tok.AccessToken != "user-token" || backendCalls != 1 {
+		t.Fatalf("IssueUserToken failed: %+v, %v", tok, err)
+	}
 
 	all, err := admin.ListSessions(ctx, SessionListOptions{})
 	if err != nil || len(all.Items) != 1 || all.Items[0].ID != testSessionID || all.NextCursor != nil {
@@ -130,7 +149,22 @@ func TestAdminSessionErrorsAndValidation(t *testing.T) {
 	}))
 	defer server.Close()
 
-	admin, err := NewAdminClient(server.URL, "secret-key")
+	// Invalid WithAgentURL fails at client construction
+	if _, err := NewAdminClient(server.URL, "secret-key", WithAgentURL("ftp://invalid")); err == nil {
+		t.Fatal("expected error for invalid WithAgentURL")
+	}
+
+	// Calling Session methods without WithAgentURL returns INVALID_INPUT without making HTTP requests
+	noAgent, err := NewAdminClient(server.URL, "secret-key")
+	if err != nil {
+		t.Fatal(err)
+	}
+	var api *APIError
+	if _, err := noAgent.ListSessions(context.Background(), SessionListOptions{}); !errors.As(err, &api) || api.Code != "INVALID_INPUT" {
+		t.Fatalf("expected INVALID_INPUT without WithAgentURL, got: %v", err)
+	}
+
+	admin, err := NewAdminClient(server.URL, "secret-key", WithAgentURL(server.URL))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -138,7 +172,6 @@ func TestAdminSessionErrorsAndValidation(t *testing.T) {
 
 	// RPC error scrubs secret and maps status code
 	_, err = admin.SessionHistory(ctx, testSessionID, ListOptions{})
-	var api *APIError
 	if !errors.As(err, &api) || api.Code != "FORBIDDEN" || api.StatusCode != http.StatusForbidden || strings.Contains(fmt.Sprint(err), "secret-key") {
 		t.Fatalf("unexpected RPC error: %v", err)
 	}
