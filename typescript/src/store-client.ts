@@ -182,25 +182,6 @@ export function createStores(transport: Transport, options: NuvaClientOptions) {
 	}
 	// An Asset's own label (or null) is kept; display code falls back to its ID.
 	const assetParser = { parse: (v: unknown) => { const raw = responseSchema('AssetOut').parse(v); return { ...raw, ref: { kind: 'asset' as const, id: raw.id } }; } };
-	const assetDownloadsInput = z.object({ asset_ids: z.array(backendIdSchema).min(1).max(100) }).strict();
-	const assetDownloadItemSchema = z
-		.object({
-			asset_id: backendIdSchema,
-			download_url: z.string().min(1),
-			expires_at: z.string().min(1),
-			kind: z.string().min(1),
-			mime: z.string().min(1),
-			size_bytes: z.number().int().nonnegative(),
-			label: z.string().nullable().optional().transform((v) => v ?? null),
-			filename: z.string().min(1),
-		})
-		.loose();
-	const assetDownloadsResponse = z
-		.object({
-			items: z.array(assetDownloadItemSchema),
-			missing_asset_ids: z.array(backendIdSchema),
-		})
-		.loose();
 	const getJob = (id: string) => dto('jobs.get', { id }, 'JobOut');
 	function subscribe(id: string, listener: (s: JobState) => void, onError?: (e: AdsErrorInfo) => void) {
 		if (closed) throw new AdsError({ code: 'CONNECTION_ERROR', message: 'Client closed.', retryable: false });
@@ -322,10 +303,10 @@ export function createStores(transport: Transport, options: NuvaClientOptions) {
 		assets: {
 			get: (id) => request('assets.get', { id }, assetParser) as Promise<Asset>,
 			downloads: async (assetIds, o) =>
-				request(
+				dto(
 					'assets.downloads',
-					checked(assetDownloadsInput, { asset_ids: assetIds }, true),
-					assetDownloadsResponse,
+					checked(backendSchema('AssetDownloadsRequest'), { asset_ids: assetIds }, true),
+					'AssetDownloadsOut',
 					o?.requestId,
 				) as Promise<AssetDownloads>,
 			update: async (id, changes, o) =>

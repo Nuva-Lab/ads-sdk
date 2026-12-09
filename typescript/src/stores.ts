@@ -82,20 +82,8 @@ export interface ProductsClient extends ProfilesClient<Product, B['ProductCreate
 	 */
 	delete(id: string, options?: CommandOptions): Promise<void>;
 }
-export interface AssetDownloadItem {
-	readonly asset_id: string;
-	readonly download_url: string;
-	readonly expires_at: string;
-	readonly kind: Open<B['AssetOut']['kind']>;
-	readonly mime: string;
-	readonly size_bytes: number;
-	readonly label: string | null;
-	readonly filename: string;
-}
-export interface AssetDownloads {
-	readonly items: readonly AssetDownloadItem[];
-	readonly missing_asset_ids: readonly string[];
-}
+export type AssetDownloadItem = Open<B['AssetDownloadItem']>;
+export type AssetDownloads = Open<B['AssetDownloadsOut']>;
 export interface AssetsClient {
 	get(id: string): Promise<Asset>;
 	/**
