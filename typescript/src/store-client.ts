@@ -25,6 +25,7 @@ import type {
 	BackendArtifact,
 	JobState,
 	Asset,
+	AssetDownloads,
 	Script,
 	Storyboard,
 	Prompt,
@@ -301,6 +302,13 @@ export function createStores(transport: Transport, options: NuvaClientOptions) {
 		characters: profiles('Character') as StoreClients['characters'],
 		assets: {
 			get: (id) => request('assets.get', { id }, assetParser) as Promise<Asset>,
+			downloads: async (assetIds, o) =>
+				dto(
+					'assets.downloads',
+					checked(backendSchema('AssetDownloadsRequest'), { asset_ids: assetIds }, true),
+					'AssetDownloadsOut',
+					o?.requestId,
+				) as Promise<AssetDownloads>,
 			update: async (id, changes, o) =>
 				request('assets.update', { id, ...checked(backendSchema('AssetEdit'), changes, true) }, assetParser, o?.requestId) as Promise<Asset>,
 			upload: async (source, o) => {

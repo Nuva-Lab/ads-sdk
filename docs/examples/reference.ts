@@ -57,6 +57,15 @@ export const examples: Record<string, (client: NuvaClient) => Promise<unknown>> 
 		// #endregion assets.get
 		return asset;
 	},
+	'assets.downloads': async (client) => {
+		// #region assets.downloads
+		const downloads = await client.assets.downloads([
+			'01a1c7e2-5b3d-7f10-9c4e-2d8b6a0f1b04',
+			'01a1c7e2-5b3d-7f10-9c4e-2d8b6a0f1b13',
+		]);
+		// #endregion assets.downloads
+		return downloads;
+	},
 	'assets.update': async (client) => {
 		// #region assets.update
 		const asset = await client.assets.update('01a1c7e2-5b3d-7f10-9c4e-2d8b6a0f1b04', {
