@@ -247,6 +247,8 @@ JOB_METHODS = [
 # Every type a method returns, defined once on the page that lists it. The key is the SDK's name for it.
 MODELS = {
     'Asset': [Api('AssetOut'), Row('ref', '{kind, id}', True, 'Added by the SDK: `{kind: "asset", id}`, the reference to attach to a message.', '由 SDK 添加：<code>{kind: "asset", id}</code>，可附加到消息的引用。')],
+    'AssetDownloads': [Api('AssetDownloadsOut')],
+    'AssetDownloadItem': [Api('AssetDownloadItem')],
     'Brand': [Api('Brand'), *profile_record('brand', 'Brand', '品牌')],
     'Product': [Api('Product'), *profile_record('product', 'Product', '产品')],
     'Character': [Api('Character'), *profile_record('character', 'Character', '人物')],
@@ -268,7 +270,7 @@ MODELS = {
     'SessionFile': [Ts('SessionFile')],
 }
 # The contract component each model shows, so a field of that type links to the model instead of repeating it.
-COMPONENT_MODELS = {'AssetOut': 'Asset', 'Brand': 'Brand', 'Product': 'Product', 'Character': 'Character', 'Script': 'Script',
+COMPONENT_MODELS = {'AssetOut': 'Asset', 'AssetDownloadsOut': 'AssetDownloads', 'AssetDownloadItem': 'AssetDownloadItem', 'Brand': 'Brand', 'Product': 'Product', 'Character': 'Character', 'Script': 'Script',
                     'Storyboard': 'Storyboard', 'Prompt': 'Prompt', 'JobOut': 'JobState', 'AdOut': 'Ad', 'BatchOut': 'Batch',
                     'BatchListed': 'Batch', 'SkillRead': 'Skill', 'SkillListed': 'Skill', 'ShareOut': 'Share',
                     'AutoShareOut': 'AutoShare'}
@@ -302,11 +304,19 @@ PAGES = [
                  ('Reads an Asset you uploaded or generated, or one a shared Product or Character uses, with a fresh download URL.',
                   '读取你上传或生成的 Asset，或共享产品、人物使用的 Asset，并返回新的下载地址。'),
                  ('GET', '/v1/assets/{asset_id}'), response='AssetOut'),
+          Method('assets.downloads', ('Batch download Assets', '批量获取 Asset 下载地址'),
+                 [P('assetIds', 'readonly string[]', None,
+                    '1 to 100 Asset IDs. Duplicate IDs are deduplicated while preserving first-seen order.',
+                    '1 到 100 个 Asset ID。重复 ID 会按首次出现顺序去重。'), COMMAND],
+                 'Promise<AssetDownloads>',
+                 ('Returns temporary direct download URLs for up to 100 Assets in one call. IDs that do not exist, are not readable, or are no longer available in storage are returned in `missing_asset_ids`.',
+                  '一次为最多 100 个 Asset 返回临时直接下载地址。不存在、无权读取或存储中已不可用的 ID 会返回在 <code>missing_asset_ids</code> 中。'),
+                 ('POST', '/v1/assets/downloads'), body='AssetDownloadsRequest', response='AssetDownloadsOut'),
           Method('assets.update', ('Update an Asset', '修改 Asset'), [ID('Asset', 'Asset '), P('changes', 'AssetChanges', Api('AssetEdit')), COMMAND], 'Promise<Asset>',
                  ('Changes the `label` and `description` you send and keeps the other; `null` removes one. The file never changes. Only the user who uploaded it, or an admin above them, can edit it.',
                   '修改传入的 <code>label</code> 和 <code>description</code>，未传入的保持不变；<code>null</code> 删除该值。文件本身不会改变。只有上传者或其上级管理员可以修改。'),
                  ('PATCH', '/v1/assets/{asset_id}'), body='AssetEdit', response='AssetOut')],
-         ['Asset']),
+         ['Asset', 'AssetDownloads', 'AssetDownloadItem']),
     Page('reference-brands', ('Brands', '品牌'),
          ('Create, read, list and update Brands, which group Products.', '创建、读取、列出和修改品牌；品牌用于归类产品。'),
          [('A Brand groups Products. Brands, Products and Characters change in place: `update` keeps the `id` and saves the next `version`, and takes the version you read so it never overwrites a newer one.',

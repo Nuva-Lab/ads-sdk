@@ -1,4 +1,4 @@
-// Generated from ads_backend/openapi.json at 1547c7755466c2c93d32b2dfe9f66967e70a6f84. Do not edit.
+// Generated from typescript/schema/backend.openapi.json at 1e1b63b20323ef2f586c437e2cb455034b80db7d. Do not edit.
 import type { z } from "zod";
 export const backendDefinitions: Record<string, Exclude<Parameters<typeof z.fromJSONSchema>[0], boolean>> = {
   "AdOut": {
@@ -179,6 +179,124 @@ export const backendDefinitions: Record<string, Exclude<Parameters<typeof z.from
     "additionalProperties": false,
     "type": "object",
     "title": "AssetCreate"
+  },
+  "AssetDownloadItem": {
+    "properties": {
+      "asset_id": {
+        "type": "string",
+        "format": "uuid",
+        "title": "Asset Id",
+        "description": "The asset's id."
+      },
+      "download_url": {
+        "type": "string",
+        "title": "Download Url",
+        "description": "A temporary URL to download the file directly, until `expires_at`."
+      },
+      "expires_at": {
+        "type": "string",
+        "format": "date-time",
+        "title": "Expires At",
+        "description": "When `download_url` expires."
+      },
+      "kind": {
+        "type": "string",
+        "enum": [
+          "image",
+          "video",
+          "audio",
+          "document"
+        ],
+        "title": "Kind",
+        "description": "`image`, `video`, `audio` or `document` (a PDF, Word or Excel file)."
+      },
+      "mime": {
+        "type": "string",
+        "title": "Mime",
+        "description": "The file's MIME type, as detected from its content."
+      },
+      "size_bytes": {
+        "type": "integer",
+        "title": "Size Bytes",
+        "description": "The file's size in bytes."
+      },
+      "label": {
+        "anyOf": [
+          {
+            "type": "string"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "title": "Label",
+        "description": "A short name for what the file shows, given at upload or edited since."
+      },
+      "filename": {
+        "type": "string",
+        "title": "Filename",
+        "description": "A suggested filesystem-safe filename derived from `label` (or `asset_id`) and `mime`."
+      }
+    },
+    "type": "object",
+    "required": [
+      "asset_id",
+      "download_url",
+      "expires_at",
+      "kind",
+      "mime",
+      "size_bytes",
+      "filename"
+    ],
+    "title": "AssetDownloadItem"
+  },
+  "AssetDownloadsOut": {
+    "properties": {
+      "items": {
+        "items": {
+          "$ref": "#/$defs/AssetDownloadItem"
+        },
+        "type": "array",
+        "title": "Items",
+        "description": "Presigned download entries for readable assets, in first-seen request order."
+      },
+      "missing_asset_ids": {
+        "items": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "type": "array",
+        "title": "Missing Asset Ids",
+        "description": "Requested asset ids that do not exist, are not readable by the caller, or are no longer available in storage, in first-seen request order."
+      }
+    },
+    "type": "object",
+    "required": [
+      "items",
+      "missing_asset_ids"
+    ],
+    "title": "AssetDownloadsOut"
+  },
+  "AssetDownloadsRequest": {
+    "properties": {
+      "asset_ids": {
+        "items": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "type": "array",
+        "maxItems": 100,
+        "minItems": 1,
+        "title": "Asset Ids",
+        "description": "Asset ids to generate download URLs for (1 to 100). Duplicate ids are deduplicated while preserving first-seen order."
+      }
+    },
+    "additionalProperties": false,
+    "type": "object",
+    "required": [
+      "asset_ids"
+    ],
+    "title": "AssetDownloadsRequest"
   },
   "AssetEdit": {
     "properties": {
@@ -1620,6 +1738,294 @@ export const backendDefinitions: Record<string, Exclude<Parameters<typeof z.from
       "version"
     ],
     "title": "MainRequest"
+  },
+  "McpAuthInput": {
+    "properties": {
+      "type": {
+        "type": "string",
+        "enum": [
+          "bearer",
+          "header",
+          "none"
+        ],
+        "title": "Type",
+        "description": "`bearer` sends `Authorization: Bearer <secret>`; `header` sends `<header>: <secret>`; `none` sends no credential."
+      },
+      "header": {
+        "anyOf": [
+          {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9-]{1,64}$"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "title": "Header",
+        "description": "For `header`: the header's name, e.g. `X-Api-Key`."
+      },
+      "secret": {
+        "anyOf": [
+          {
+            "type": "string",
+            "maxLength": 4096,
+            "minLength": 1
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "title": "Secret",
+        "description": "The credential your server issued. Write-only: it is never returned. Leave it out to keep the one already set (with the same type)."
+      }
+    },
+    "additionalProperties": false,
+    "type": "object",
+    "required": [
+      "type"
+    ],
+    "title": "McpAuthInput"
+  },
+  "McpAuthOut": {
+    "properties": {
+      "type": {
+        "type": "string",
+        "enum": [
+          "bearer",
+          "header",
+          "none"
+        ],
+        "title": "Type"
+      },
+      "header": {
+        "anyOf": [
+          {
+            "type": "string"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "title": "Header"
+      },
+      "set": {
+        "type": "boolean",
+        "title": "Set",
+        "description": "Whether a secret is stored. It is never returned."
+      },
+      "updated_at": {
+        "anyOf": [
+          {
+            "type": "string",
+            "format": "date-time"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "title": "Updated At",
+        "description": "When the secret was last set."
+      }
+    },
+    "type": "object",
+    "required": [
+      "type",
+      "set"
+    ],
+    "title": "McpAuthOut"
+  },
+  "McpServerOut": {
+    "properties": {
+      "name": {
+        "type": "string",
+        "title": "Name"
+      },
+      "url": {
+        "type": "string",
+        "title": "Url"
+      },
+      "description": {
+        "anyOf": [
+          {
+            "type": "string"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "title": "Description"
+      },
+      "auth": {
+        "$ref": "#/$defs/McpAuthOut"
+      },
+      "tools": {
+        "anyOf": [
+          {
+            "items": {
+              "$ref": "#/$defs/McpToolOut"
+            },
+            "type": "array"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "title": "Tools",
+        "description": "Left out for every tool the server lists."
+      },
+      "enabled": {
+        "type": "boolean",
+        "title": "Enabled"
+      },
+      "created_at": {
+        "type": "string",
+        "format": "date-time",
+        "title": "Created At"
+      },
+      "updated_at": {
+        "type": "string",
+        "format": "date-time",
+        "title": "Updated At"
+      }
+    },
+    "type": "object",
+    "required": [
+      "name",
+      "url",
+      "auth",
+      "enabled",
+      "created_at",
+      "updated_at"
+    ],
+    "title": "McpServerOut"
+  },
+  "McpServerPage": {
+    "properties": {
+      "items": {
+        "items": {
+          "$ref": "#/$defs/McpServerOut"
+        },
+        "type": "array",
+        "title": "Items"
+      }
+    },
+    "type": "object",
+    "required": [
+      "items"
+    ],
+    "title": "McpServerPage"
+  },
+  "McpServerRequest": {
+    "properties": {
+      "url": {
+        "type": "string",
+        "maxLength": 2048,
+        "minLength": 1,
+        "title": "Url",
+        "description": "The server's Streamable HTTP endpoint (https, port 443)."
+      },
+      "description": {
+        "anyOf": [
+          {
+            "type": "string",
+            "maxLength": 2000
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "title": "Description",
+        "description": "What the server is for and when the Agent should use it."
+      },
+      "auth": {
+        "$ref": "#/$defs/McpAuthInput",
+        "description": "How the Agent authenticates to the server."
+      },
+      "tools": {
+        "anyOf": [
+          {
+            "items": {
+              "$ref": "#/$defs/McpToolInput"
+            },
+            "type": "array",
+            "maxItems": 16
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "title": "Tools",
+        "description": "The tools the Agent may use, by name. Leave it out for every tool the server lists (up to 16)."
+      },
+      "enabled": {
+        "type": "boolean",
+        "title": "Enabled",
+        "description": "A disabled server's tools are not offered.",
+        "default": true
+      }
+    },
+    "additionalProperties": false,
+    "type": "object",
+    "required": [
+      "url",
+      "auth"
+    ],
+    "title": "McpServerRequest"
+  },
+  "McpToolInput": {
+    "properties": {
+      "name": {
+        "type": "string",
+        "maxLength": 64,
+        "minLength": 1,
+        "pattern": "^[A-Za-z0-9_.-]+$",
+        "title": "Name",
+        "description": "The tool's name on your server."
+      },
+      "description": {
+        "anyOf": [
+          {
+            "type": "string",
+            "maxLength": 2000
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "title": "Description",
+        "description": "Replaces the server's description of the tool for the Agent."
+      }
+    },
+    "additionalProperties": false,
+    "type": "object",
+    "required": [
+      "name"
+    ],
+    "title": "McpToolInput"
+  },
+  "McpToolOut": {
+    "properties": {
+      "name": {
+        "type": "string",
+        "title": "Name"
+      },
+      "description": {
+        "anyOf": [
+          {
+            "type": "string"
+          },
+          {
+            "type": "null"
+          }
+        ],
+        "title": "Description"
+      }
+    },
+    "type": "object",
+    "required": [
+      "name"
+    ],
+    "title": "McpToolOut"
   },
   "MembershipIn": {
     "properties": {

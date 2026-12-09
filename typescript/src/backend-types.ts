@@ -1,4 +1,4 @@
-// Generated from ads_backend/openapi.json at 1547c7755466c2c93d32b2dfe9f66967e70a6f84. Do not edit.
+// Generated from typescript/schema/backend.openapi.json at 1e1b63b20323ef2f586c437e2cb455034b80db7d. Do not edit.
 export interface paths {
     "/v1/admin/tokens": {
         parameters: {
@@ -54,6 +54,26 @@ export interface paths {
          * @description Returns 201 with a new asset, or 200 with your existing asset when you registered the same file, with the same MIME type, before. A different label or description for a file you already have is 409 ASSET_EXISTS: change them with PATCH /v1/assets/{asset_id}.
          */
         post: operations["create_asset_v1_assets_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/assets/downloads": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Get presigned download URLs for multiple assets
+         * @description Returns temporary direct download URLs for up to 100 assets in one call. Enforces the same per-asset READ access rules as GET /v1/assets/{asset_id}. Duplicate ids are deduplicated while preserving first-seen order. Ids that do not exist, are not readable by the caller, or are no longer available in storage are returned in `missing_asset_ids`.
+         */
+        post: operations["create_asset_downloads_v1_assets_downloads_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -461,7 +481,7 @@ export interface paths {
         };
         /**
          * List Skills
-         * @description The customer's Skills and Nuva's platform Skills, newest first. Archived Skills are left out; `archived=true` lists only them.
+         * @description The customer's own Skills, newest first. Archived Skills are left out; `archived=true` lists only them. Nuva's platform Skills are not listed: read one by the id what it made names.
          */
         get: operations["list_skills_v1_skills_get"];
         put?: never;
@@ -481,7 +501,7 @@ export interface paths {
         };
         /**
          * Read a Skill
-         * @description A Skill of the customer's or one of Nuva's platform Skills, at its latest version or the `version` asked for, with its files. `main_version` is the one new work uses.
+         * @description A Skill of the customer's or one of Nuva's platform Skills, at its latest version or the `version` asked for, with its files. `main_version` is the one new work uses. A platform Skill is shown at its user-facing version: its description and, when Nuva keeps one, a `USER.md` summary as its only file.
          */
         get: operations["get_skill_v1_skills__skill_id__get"];
         put?: never;
@@ -748,6 +768,51 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/admin/mcp-servers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List MCP servers
+         * @description Your MCP servers, whose tools the Agent can use. Secrets are never returned.
+         */
+        get: operations["list_servers_v1_admin_mcp_servers_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/mcp-servers/{name}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Read an MCP server */
+        get: operations["get_server_v1_admin_mcp_servers__name__get"];
+        /**
+         * Register or replace an MCP server
+         * @description The Agent can use the server's tools in Sessions that start after this; a running Session keeps the tools it started with. The URL must be public https on port 443, by host name. The secret is stored sealed and is never returned; leave it out to keep the current one. At most 10 servers.
+         */
+        put: operations["put_server_v1_admin_mcp_servers__name__put"];
+        post?: never;
+        /**
+         * Remove an MCP server
+         * @description Sessions that start after this no longer offer its tools; a running Session's calls to them are refused.
+         */
+        delete: operations["delete_server_v1_admin_mcp_servers__name__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -828,6 +893,73 @@ export interface components {
              * @description A longer description of what the file shows.
              */
             description?: string | null;
+        };
+        /** AssetDownloadItem */
+        AssetDownloadItem: {
+            /**
+             * Asset Id
+             * Format: uuid
+             * @description The asset's id.
+             */
+            asset_id: string;
+            /**
+             * Download Url
+             * @description A temporary URL to download the file directly, until `expires_at`.
+             */
+            download_url: string;
+            /**
+             * Expires At
+             * Format: date-time
+             * @description When `download_url` expires.
+             */
+            expires_at: string;
+            /**
+             * Kind
+             * @description `image`, `video`, `audio` or `document` (a PDF, Word or Excel file).
+             * @enum {string}
+             */
+            kind: "image" | "video" | "audio" | "document";
+            /**
+             * Mime
+             * @description The file's MIME type, as detected from its content.
+             */
+            mime: string;
+            /**
+             * Size Bytes
+             * @description The file's size in bytes.
+             */
+            size_bytes: number;
+            /**
+             * Label
+             * @description A short name for what the file shows, given at upload or edited since.
+             */
+            label?: string | null;
+            /**
+             * Filename
+             * @description A suggested filesystem-safe filename derived from `label` (or `asset_id`) and `mime`.
+             */
+            filename: string;
+        };
+        /** AssetDownloadsOut */
+        AssetDownloadsOut: {
+            /**
+             * Items
+             * @description Presigned download entries for readable assets, in first-seen request order.
+             */
+            items: components["schemas"]["AssetDownloadItem"][];
+            /**
+             * Missing Asset Ids
+             * @description Requested asset ids that do not exist, are not readable by the caller, or are no longer available in storage, in first-seen request order.
+             */
+            missing_asset_ids: string[];
+        };
+        /** AssetDownloadsRequest */
+        AssetDownloadsRequest: {
+            /**
+             * Asset Ids
+             * @description Asset ids to generate download URLs for (1 to 100). Duplicate ids are deduplicated while preserving first-seen order.
+             */
+            asset_ids: string[];
         };
         /** AssetEdit */
         AssetEdit: {
@@ -1552,6 +1684,123 @@ export interface components {
              * @description The version to make main.
              */
             version: number;
+        };
+        /** McpAuthInput */
+        McpAuthInput: {
+            /**
+             * Type
+             * @description `bearer` sends `Authorization: Bearer <secret>`; `header` sends `<header>: <secret>`; `none` sends no credential.
+             * @enum {string}
+             */
+            type: "bearer" | "header" | "none";
+            /**
+             * Header
+             * @description For `header`: the header's name, e.g. `X-Api-Key`.
+             */
+            header?: string | null;
+            /**
+             * Secret
+             * @description The credential your server issued. Write-only: it is never returned. Leave it out to keep the one already set (with the same type).
+             */
+            secret?: string | null;
+        };
+        /** McpAuthOut */
+        McpAuthOut: {
+            /**
+             * Type
+             * @enum {string}
+             */
+            type: "bearer" | "header" | "none";
+            /** Header */
+            header?: string | null;
+            /**
+             * Set
+             * @description Whether a secret is stored. It is never returned.
+             */
+            set: boolean;
+            /**
+             * Updated At
+             * @description When the secret was last set.
+             */
+            updated_at?: string | null;
+        };
+        /** McpServerOut */
+        McpServerOut: {
+            /** Name */
+            name: string;
+            /** Url */
+            url: string;
+            /** Description */
+            description?: string | null;
+            auth: components["schemas"]["McpAuthOut"];
+            /**
+             * Tools
+             * @description Left out for every tool the server lists.
+             */
+            tools?: components["schemas"]["McpToolOut"][] | null;
+            /** Enabled */
+            enabled: boolean;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+        };
+        /** McpServerPage */
+        McpServerPage: {
+            /** Items */
+            items: components["schemas"]["McpServerOut"][];
+        };
+        /** McpServerRequest */
+        McpServerRequest: {
+            /**
+             * Url
+             * @description The server's Streamable HTTP endpoint (https, port 443).
+             */
+            url: string;
+            /**
+             * Description
+             * @description What the server is for and when the Agent should use it.
+             */
+            description?: string | null;
+            /** @description How the Agent authenticates to the server. */
+            auth: components["schemas"]["McpAuthInput"];
+            /**
+             * Tools
+             * @description The tools the Agent may use, by name. Leave it out for every tool the server lists (up to 16).
+             */
+            tools?: components["schemas"]["McpToolInput"][] | null;
+            /**
+             * Enabled
+             * @description A disabled server's tools are not offered.
+             * @default true
+             */
+            enabled?: boolean;
+        };
+        /** McpToolInput */
+        McpToolInput: {
+            /**
+             * Name
+             * @description The tool's name on your server.
+             */
+            name: string;
+            /**
+             * Description
+             * @description Replaces the server's description of the tool for the Agent.
+             */
+            description?: string | null;
+        };
+        /** McpToolOut */
+        McpToolOut: {
+            /** Name */
+            name: string;
+            /** Description */
+            description?: string | null;
         };
         /** MembershipIn */
         MembershipIn: {
@@ -2805,6 +3054,48 @@ export interface operations {
             };
             /** @description Unsupported Media Type */
             415: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    create_asset_downloads_v1_assets_downloads_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AssetDownloadsRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AssetDownloadsOut"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -5091,6 +5382,241 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["AutoShareOut"];
                 };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    list_servers_v1_admin_mcp_servers_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["McpServerPage"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    get_server_v1_admin_mcp_servers__name__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Lowercase letters, digits and single `_`; the prefix of its tools' names. */
+                name: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["McpServerOut"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    put_server_v1_admin_mcp_servers__name__put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Lowercase letters, digits and single `_`; the prefix of its tools' names. */
+                name: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["McpServerRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["McpServerOut"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    delete_server_v1_admin_mcp_servers__name__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Lowercase letters, digits and single `_`; the prefix of its tools' names. */
+                name: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Unauthorized */
             401: {

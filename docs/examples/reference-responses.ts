@@ -425,6 +425,33 @@ export const responses: Record<string, readonly unknown[]> = {
 		productImage,
 	],
 	'assets.get': [productImage],
+	'assets.downloads': [
+		{
+			items: [
+				{
+					asset_id: ids.productImage,
+					download_url: media(ids.productImage, 'jpg'),
+					expires_at: at('03:14:09'),
+					kind: 'image',
+					mime: 'image/jpeg',
+					size_bytes: 284113,
+					label: '杯身正面',
+					filename: '杯身正面.jpg',
+				},
+				{
+					asset_id: ids.finalVideo,
+					download_url: media(ids.finalVideo, 'mp4'),
+					expires_at: at('04:20:15'),
+					kind: 'video',
+					mime: 'video/mp4',
+					size_bytes: 6215402,
+					label: '成片 v1',
+					filename: '成片 v1.mp4',
+				},
+			],
+			missing_asset_ids: [],
+		} satisfies B['AssetDownloadsOut'],
+	],
 	'assets.update': [{ ...productImage, label: '杯身正面（新款）', description: null } satisfies B['AssetOut']],
 	'brands.create': [brand],
 	'brands.get': [brand],
