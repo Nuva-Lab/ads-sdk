@@ -91,7 +91,7 @@ Generation creates work in the connected services. Closing the page or stopping 
 | **Scripts / Storyboards / Clips / Finals** | Review saved work from the selected conversation. |
 | **Characters** | Browse, create and edit the Characters a Storyboard can cast. |
 | **@** | Insert a reference to a Product or saved resource into your message. |
-| **Upload reference files** (📎) | Upload images (PNG, JPEG, WebP), MP4 videos or audio (MP3, WAV, M4A), each with an optional label and description, and attach them to your next message. |
+| **Upload reference files** (📎) | Upload images (PNG, JPEG, WebP), MP4 or MOV videos or audio (MP3, WAV, M4A), each with an optional label and description, and attach them to your next message. |
 | **Attach to chat** | Add the open resource as an attachment. |
 | **Refresh** in the workspace tab bar | Reload the current gallery or resource. |
 | **Watch status** on a clip | Refresh its Job status until it finishes. Pausing updates leaves generation running. |

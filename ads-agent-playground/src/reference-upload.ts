@@ -15,6 +15,7 @@ const TYPES: Readonly<Record<string, ReferenceKind>> = {
   "image/jpeg": "image",
   "image/webp": "image",
   "video/mp4": "video",
+  "video/quicktime": "video",
   "audio/mpeg": "audio",
   "audio/mp3": "audio",
   "audio/wav": "audio",
@@ -32,6 +33,7 @@ const EXTENSIONS: Readonly<Record<string, ReferenceKind>> = {
   jpeg: "image",
   webp: "image",
   mp4: "video",
+  mov: "video",
   mp3: "audio",
   wav: "audio",
   m4a: "audio",
@@ -106,8 +108,8 @@ export function referencePicker(options: {
     const refusal = !refused.length
       ? undefined
       : documents
-        ? msg("Not a supported file: {p0}. Use PNG, JPEG or WebP images, MP4 videos, MP3, WAV or M4A audio, or PDF, Word (.docx) or Excel (.xlsx) documents.", { p0: names })
-        : msg("Not a supported file: {p0}. Use PNG, JPEG or WebP images, MP4 videos, or MP3, WAV or M4A audio.", { p0: names });
+        ? msg("Not a supported file: {p0}. Use PNG, JPEG or WebP images, MP4 or MOV videos, MP3, WAV or M4A audio, or PDF, Word (.docx) or Excel (.xlsx) documents.", { p0: names })
+        : msg("Not a supported file: {p0}. Use PNG, JPEG or WebP images, MP4 or MOV videos, or MP3, WAV or M4A audio.", { p0: names });
     // With nothing to upload there is no dialog, so the page's notice says it; otherwise the dialog does, since an
     // open dialog covers the notice.
     if (!accepted.length) {

@@ -570,10 +570,11 @@ function named<T extends object>(clients: T): T {
 
 /** PDF, Word and Excel files, by MIME type and, for files the browser gives no type, by extension. */
 const DOCUMENT_TYPES = new Set(['application/pdf', 'application/vnd.openxmlformats-officedocument.wordprocessingml.document', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet']);
-/** A file's kind from its type, or its extension for a document; undefined when neither says. */
+/** A file's kind from its type, or its extension for documents and .mov; undefined when neither says. */
 function uploadKind(file: File): 'image' | 'video' | 'audio' | 'document' | undefined {
 	const prefix = file.type.split('/')[0];
 	if (prefix === 'image' || prefix === 'video' || prefix === 'audio') return prefix;
 	if (DOCUMENT_TYPES.has(file.type) || /\.(pdf|docx|xlsx)$/i.test(file.name)) return 'document';
+	if ((!file.type || file.type === 'application/octet-stream') && /\.mov$/i.test(file.name)) return 'video';
 	return undefined;
 }
