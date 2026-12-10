@@ -8430,7 +8430,7 @@
               "document"
             ],
             "title": "Kind",
-            "description": "What you will upload: `image` (JPEG, PNG or WebP), `video` (MP4), `audio` (MP3, WAV or MP4) or `document` (a PDF, or a Word .docx or Excel .xlsx without a password, for the Agent to read). A Word or Excel document is read when it is registered: see `text_url` on the asset."
+            "description": "What you will upload: `image` (JPEG, PNG or WebP), `video` (MP4 or MOV), `audio` (MP3, WAV or MP4) or `document` (a PDF, or a Word .docx or Excel .xlsx without a password, for the Agent to read). A Word or Excel document is read when it is registered: see `text_url` on the asset."
           }
         },
         "additionalProperties": false,

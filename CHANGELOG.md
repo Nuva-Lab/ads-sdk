@@ -2,6 +2,28 @@
 
 Each entry describes the change from the previous released version.
 
+## 0.1.0-preview.9
+
+Changes since `0.1.0-preview.8`. This SDK works with the services already live, and the API version is unchanged (`2026-11-07`). No breaking changes.
+
+### Added
+
+- **Batch asset download URLs** (`POST /v1/assets/downloads`): request temporary direct download URLs for up to 100 assets in a single call via TypeScript `assets.downloads(assetIds, options?)` and Go `AdminClient.GetAssetDownloads` / `UserClient.GetAssetDownloads`. Each item includes `asset_id`, `download_url`, `expires_at`, `kind`, `mime`, `size_bytes`, `label`, and a suggested `filename`; inaccessible or missing IDs are returned in `missing_asset_ids`.
+- **QuickTime `.mov` (`video/quicktime`) video uploads** ([#66](https://github.com/Nuva-Lab/ads-sdk/issues/66)): `assets.upload(file)` infers `kind: 'video'` for `.mov` files even when the browser reports an empty or `application/octet-stream` MIME type. The playground accepts `.mov` / `video/quicktime` for reference and Product video uploads.
+- **Read-only organization Session inspection** (Go `AdminClient`): configure `WithAgentURL(agentURL)` on `NewAdminClient` to inspect Sessions across your organization with your Customer Admin API key via `ListSessions`, `GetSession`, `SessionHistory`, `GetMessage`, and `GetSessionFile`.
+- **Storyboard clip continuation token:** `{{continue}}` and `{{continue:<image id>}}` carry a shot smoothly into the next clip in a Storyboard.
+
+### 中文说明
+
+相对 `0.1.0-preview.8` 的变化。所需服务均已上线，API 版本不变（`2026-11-07`），无不兼容变更。
+
+**新增：**
+
+- **批量获取素材下载链接**（`POST /v1/assets/downloads`）：单次请求可获取最多 100 个 Asset 的临时直链下载 URL（TypeScript `assets.downloads(assetIds, options?)`，Go `AdminClient.GetAssetDownloads` / `UserClient.GetAssetDownloads`）。返回项包含 `asset_id`、`download_url`、`expires_at`、`kind`、`mime`、`size_bytes`、`label` 及建议文件名 `filename`；不存在或无权限的 ID 返回在 `missing_asset_ids` 中。
+- **支持上传 QuickTime `.mov`（`video/quicktime`）视频素材**（#66）：即使浏览器上报空 MIME 或 `application/octet-stream`，`assets.upload(file)` 也能将 `.mov` 文件识别为 `kind: 'video'`；Playground 参考视频和商品视频上传均已支持 `.mov` / `video/quicktime`。
+- **组织级只读 Session 查询**（Go `AdminClient`）：通过 `NewAdminClient(..., WithAgentURL(agentURL))` 使用管理员 API Key 只读查询组织内全部成员的 Session，新增 `ListSessions`、`GetSession`、`SessionHistory`、`GetMessage` 和 `GetSessionFile`。
+- **分镜镜头衔接标记：**分镜（Storyboard）支持 `{{continue}}` 与 `{{continue:<image id>}}`，将上一个镜头自然延续到下一个片段。
+
 ## 0.1.0-preview.8
 
 Changes since `0.1.0-preview.7`. This SDK works with the services already live, and the API version is unchanged (`2026-11-07`). Code that branches on the fields below may need a case for new values; see **Upgrade to preview.8** in the docs' upgrade guide (`migration.html#preview8`).

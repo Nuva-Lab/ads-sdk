@@ -47,6 +47,27 @@ def releases(locale):
     preview7_guide, preview6_guide, preview5_guide = a('preview7', 'Upgrade to preview.7', '升级到 preview.7'), a('preview6', 'Upgrade to preview.6', '升级到 preview.6'), a('overview', 'Upgrade to preview.5', '升级到 preview.5')
     return [
         Release(
+            '0.1.0-preview.9', '2026-12-10',
+            ('Batch asset download URLs, QuickTime .mov video uploads, read-only organization Session inspection (Go), and Storyboard clip continuation.',
+             '批量获取素材下载链接、QuickTime .mov 视频上传、组织级只读 Session 查询（Go），以及分镜镜头衔接标记。'),
+            ('Works with the services already live. API version <code>2026-11-07</code>, unchanged.',
+             '可用于已上线的服务。API 版本 <code>2026-11-07</code>，未变。'),
+            ('No code changes needed when upgrading from <code>0.1.0-preview.8</code>.',
+             '从 <code>0.1.0-preview.8</code> 升级无需修改代码。'),
+            {
+                'added': [
+                    ('<strong>Batch asset download URLs</strong> (<code>POST /v1/assets/downloads</code>): fetch temporary direct download URLs and suggested filenames for up to 100 assets in one call via TypeScript <code>assets.downloads</code> and Go <code>GetAssetDownloads</code>.',
+                     '<strong>批量获取素材下载链接</strong>（<code>POST /v1/assets/downloads</code>）：通过 TypeScript <code>assets.downloads</code> 和 Go <code>GetAssetDownloads</code> 单次获取最多 100 个素材的临时直链和建议文件名。'),
+                    ('<strong>QuickTime <code>.mov</code> video uploads</strong> (<a href="https://github.com/Nuva-Lab/ads-sdk/issues/66">#66</a>): <code>video/quicktime</code> and <code>.mov</code> files are accepted for video asset uploads across the TypeScript SDK and playground.',
+                     '<strong>支持 QuickTime <code>.mov</code> 视频上传</strong>（<a href="https://github.com/Nuva-Lab/ads-sdk/issues/66">#66</a>）：TypeScript SDK 与 Playground 均已支持上传 <code>video/quicktime</code> / <code>.mov</code> 视频素材。'),
+                    ('<strong>Read-only organization Session inspection</strong> (Go <code>AdminClient</code>): configure <code>WithAgentURL</code> to call <code>ListSessions</code>, <code>GetSession</code>, <code>SessionHistory</code>, <code>GetMessage</code>, and <code>GetSessionFile</code> with your Customer Admin API key.',
+                     '<strong>组织级只读 Session 查询</strong>（Go <code>AdminClient</code>）：配置 <code>WithAgentURL</code> 后可使用管理员 API Key 调用 <code>ListSessions</code>、<code>GetSession</code>、<code>SessionHistory</code>、<code>GetMessage</code> 和 <code>GetSessionFile</code>。'),
+                    ('<strong>Storyboard clip continuation:</strong> <code>{{continue}}</code> and <code>{{continue:&lt;image id&gt;}}</code> carry a shot smoothly into the next clip.',
+                     '<strong>分镜镜头衔接标记：</strong>支持 <code>{{continue}}</code> 与 <code>{{continue:&lt;image id&gt;}}</code> 将镜头自然延续到下一个片段。'),
+                ],
+            },
+        ),
+        Release(
             '0.1.0-preview.8', '2026-11-25',
             ('A newer backend no longer breaks the SDK: fields and values it doesn\'t know come through. Your MCP servers\' tools for the Agent (Go).',
              '更新的后端不会再让 SDK 出错：不认识的字段和取值会原样返回。Agent 可使用你的 MCP 服务器提供的工具（Go）。'),

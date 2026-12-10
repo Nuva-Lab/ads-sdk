@@ -1,4 +1,4 @@
-// Generated from typescript/schema/backend.openapi.json at 1e1b63b20323ef2f586c437e2cb455034b80db7d. Do not edit.
+// Generated from typescript/schema/backend.openapi.json at 2d2a1234c438a7cac46904f7424b038894d4d520. Do not edit.
 export interface paths {
     "/v1/admin/tokens": {
         parameters: {
@@ -2884,7 +2884,7 @@ export interface components {
         UploadRequest: {
             /**
              * Kind
-             * @description What you will upload: `image` (JPEG, PNG or WebP), `video` (MP4), `audio` (MP3, WAV or MP4) or `document` (a PDF, or a Word .docx or Excel .xlsx without a password, for the Agent to read). A Word or Excel document is read when it is registered: see `text_url` on the asset.
+             * @description What you will upload: `image` (JPEG, PNG or WebP), `video` (MP4 or MOV), `audio` (MP3, WAV or MP4) or `document` (a PDF, or a Word .docx or Excel .xlsx without a password, for the Agent to read). A Word or Excel document is read when it is registered: see `text_url` on the asset.
              * @enum {string}
              */
             kind: "image" | "video" | "audio" | "document";

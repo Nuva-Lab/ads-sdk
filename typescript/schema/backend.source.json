@@ -1,9 +1,9 @@
 {
   "repository": "Nuva-Lab/ads-sdk",
-  "commit": "1e1b63b20323ef2f586c437e2cb455034b80db7d",
+  "commit": "2d2a1234c438a7cac46904f7424b038894d4d520",
   "path": "typescript/schema/backend.openapi.json",
-  "sha256": "288ff8948bb16b55a6956eed081e67e229a372b3d1d730ca227074fc3646d66b",
-  "note": "Public OpenAPI contract with batch asset download URLs (POST /v1/assets/downloads) and MCP server admin routes.",
-  "pullRequest": "https://github.com/Nuva-Lab/ads-sdk/pull/68",
-  "verifiedAt": "2026-12-09"
+  "sha256": "e13dbc2c3cd9cdc6a0b3403b7abe274b3bd073d7eabdda57cb44f9c9fcc013dc",
+  "note": "Public OpenAPI contract with batch asset download URLs (POST /v1/assets/downloads), QuickTime .mov video uploads, and MCP server admin routes.",
+  "pullRequest": "https://github.com/Nuva-Lab/ads-sdk/pull/69",
+  "verifiedAt": "2026-12-10"
 }
